@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新年祝福</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Microsoft YaHei', 'Arial', sans-serif;
+            position: relative;
+        }
+
+        .container {
+            text-align: center;
+            z-index: 10;
+        }
+
+        .time-display {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #89CFF0;
+            text-shadow: 
+                0 0 10px #89CFF0,
+                0 0 20px #89CFF0,
+                0 0 30px #89CFF0,
+                0 0 40px #89CFF0;
+            transition: all 1s ease;
+        }
+
+        .new-year-text {
+            font-size: 5rem;
+            font-weight: bold;
+            color: #FF0000;
+            text-shadow: 
+                0 0 10px #FF0000,
+                0 0 20px #FF0000,
+                0 0 30px #FF0000,
+                0 0 40px #FF0000,
+                0 0 50px #FF0000;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 1s ease;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+        }
+
+        .new-year-text.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                text-shadow: 
+                    0 0 10px #FF0000,
+                    0 0 20px #FF0000,
+                    0 0 30px #FF0000,
+                    0 0 40px #FF0000,
+                    0 0 50px #FF0000;
+            }
+            50% {
+                text-shadow: 
+                    0 0 20px #FF0000,
+                    0 0 40px #FF0000,
+                    0 0 60px #FF0000,
+                    0 0 80px #FF0000,
+                    0 0 100px #FF0000;
+            }
+        }
+
+        .particles-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .snow-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .file-label:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        .background-image.show {
+            opacity: 1;
+        }
+
+        .music-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+
+        .music-btn {
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .music-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .music-btn.playing {
+            background: rgba(255, 0, 0, 0.5);
+            animation: pulse-btn 1s infinite;
+        }
+
+        @keyframes pulse-btn {
+            0%, 100% {
+                box-shadow: 0 0 5px rgba(255, 0, 0, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 20px rgba(255, 0, 0, 0.8);
+            }
+        }
+
+        .hint {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <img class="background-image" id="backgroundImage" alt="背景图片">
+    <canvas class="snow-canvas" id="snowCanvas"></canvas>
+    <canvas class="particles-canvas" id="particlesCanvas"></canvas>
+    
+    <div class="container">
+        <div class="time-display" id="timeDisplay">2026年1月1日 00:00:00</div>
+    </div>
+    
+    <div class="new-year-text" id="newYearText">新年快乐</div>
+    
+    <div class="hint" id="hint">等待2027年1月1日 00:00:00...</div>
+    
+    <div class="music-controls">
+        <button class="music-btn" id="musicBtn" onclick="toggleMusic()">播放音乐</button>
+    </div>
+    
+    <div class="controls">
+        <label class="file-label">
+            上传背景图片
+            <input type="file" class="file-input" id="backgroundInput" accept="image/*" onchange="uploadBackground(event)">
+        </label>
+        <button class="control-btn" onclick="triggerNewYear()">调试：显示新年快乐</button>
+        <button class="control-btn" onclick="toggleSnow()">切换下雪效果</button>
+    </div>
+
+    <audio id="musicAudio" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const timeDisplay = document.getElementById('timeDisplay');
+        const newYearText = document.getElementById('newYearText');
+        const hint = document.getElementById('hint');
+        const particlesCanvas = document.getElementById('particlesCanvas');
+        const snowCanvas = document.getElementById('snowCanvas');
+        const backgroundImage = document.getElementById('backgroundImage');
+        const backgroundInput = document.getElementById('backgroundInput');
+        const musicAudio = document.getElementById('musicAudio');
+        const musicBtn = document.getElementById('musicBtn');
+
+        particlesCanvas.width = window.innerWidth;
+        particlesCanvas.height = window.innerHeight;
+        const particlesCtx = particlesCanvas.getContext('2d');
+
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        const snowCtx = snowCanvas.getContext('2d');
+
+        let particles = [];
+        let snowflakes = [];
+        let isNewYear = false;
+        let isSnowing = false;
+        let musicPlaying = false;
+
+        const babyBlue = {
+            main: '#89CFF0',
+            light: '#B3E5FC',
+            glow: 'rgba(137, 207, 240, 0.8)'
+        };
+
+        const festiveRed = {
+            main: '#FF0000',
+            light: '#FF6B6B',
+            glow: 'rgba(255, 0, 0, 0.8)'
+        };
+
+        function updateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+
+            const timeString = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`;
+            timeDisplay.textContent = timeString;
+
+            if (!isNewYear && year === 2027 && month === 1 && day === 1 && 
+                hours === '00' && minutes === '00' && seconds === '00') {
+                triggerNewYear();
+            }
+        }
+
+        function triggerNewYear() {
+            if (isNewYear) return;
+            isNewYear = true;
+
+            timeDisplay.style.opacity = '0';
+            timeDisplay.style.transform = 'scale(0)';
+            
+            setTimeout(() => {
+                timeDisplay.style.display = 'none';
+                hint.style.display = 'none';
+                
+                setTimeout(() => {
+                    newYearText.classList.add('show');
+                    createExplosion();
+                    startSnow();
+                    playMusic();
+                }, 500);
+            }, 1000);
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = Math.random() * 6 + 2;
+                this.speedX = (Math.random() - 0.5) * 15;
+                this.speedY = (Math.random() - 0.5) * 15;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.01 + 0.005;
+                this.glowSize = this.size * 2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.speedY += 0.1;
+                this.alpha -= this.decay;
+                this.glowSize = this.size * (1 + this.alpha);
+            }
+
+            draw() {
+                particlesCtx.save();
+                particlesCtx.globalAlpha = this.alpha;
+                
+                const gradient = particlesCtx.createRadialGradient(
+                    this.x, this.y, 0,
+                    this.x, this.y, this.glowSize
+                );
+                gradient.addColorStop(0, this.color);
+                gradient.addColorStop(0.5, this.color.replace(')', ', 0.5)').replace('rgb', 'rgba'));
+                gradient.addColorStop(1, 'transparent');
+                
+                particlesCtx.fillStyle = gradient;
+                particlesCtx.beginPath();
+                particlesCtx.arc(this.x, this.y, this.glowSize, 0, Math.PI * 2);
+                particlesCtx.fill();
+                
+                particlesCtx.fillStyle = this.color;
+                particlesCtx.beginPath();
+                particlesCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                particlesCtx.fill();
+                
+                particlesCtx.restore();
+            }
+        }
+
+        function createExplosion() {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            
+            for (let i = 0; i < 200; i++) {
+                const color = i % 3 === 0 ? festiveRed.main : 
+                              i % 3 === 1 ? festiveRed.light : '#FFD700';
+                particles.push(new Particle(centerX, centerY, color));
+            }
+            
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight / 2;
+                    const color = i % 2 === 0 ? festiveRed.main : festiveRed.light;
+                    particles.push(new Particle(x, y, color));
+                }, i * 50);
+            }
+        }
+
+        function animateParticles() {
+            particlesCtx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+            
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                
+                if (particles[i].alpha <= 0 || 
+                    particles[i].y > window.innerHeight + 100) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            requestAnimationFrame(animateParticles);
+        }
+
+        class Snowflake {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * window.innerWidth;
+                this.y = -10;
+                this.size = Math.random() * 4 + 1;
+                this.speed = Math.random() * 2 + 1;
+                this.wind = Math.random() * 0.5 - 0.25;
+                this.rotation = 0;
+                this.rotationSpeed = Math.random() * 0.02 - 0.01;
+                this.opacity = Math.random() * 0.5 + 0.5;
+            }
+
+            update() {
+                this.y += this.speed;
+                this.x += this.wind;
+                this.rotation += this.rotationSpeed;
+                
+                if (this.y > window.innerHeight + 10) {
+                    this.reset();
+                }
+            }
+
+            draw() {
+                snowCtx.save();
+                snowCtx.translate(this.x, this.y);
+                snowCtx.rotate(this.rotation);
+                snowCtx.globalAlpha = this.opacity;
+                
+                const gradient = snowCtx.createRadialGradient(0, 0, 0, 0, 0, this.size * 2);
+                gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+                gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.5)');
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                
+                snowCtx.fillStyle = gradient;
+                snowCtx.beginPath();
+                snowCtx.arc(0, 0, this.size * 2, 0, Math.PI * 2);
+                snowCtx.fill();
+                
+                snowCtx.fillStyle = 'white';
+                snowCtx.beginPath();
+                snowCtx.arc(0, 0, this.size, 0, Math.PI * 2);
+                snowCtx.fill();
+                
+                snowCtx.restore();
+            }
+        }
+
+        function initSnow() {
+            for (let i = 0; i < 100; i++) {
+                const snowflake = new Snowflake();
+                snowflake.y = Math.random() * window.innerHeight;
+                snowflakes.push(snowflake);
+            }
+        }
+
+        function startSnow() {
+            if (isSnowing) return;
+            isSnowing = true;
+            if (snowflakes.length === 0) {
+                initSnow();
+            }
+        }
+
+        function toggleSnow() {
+            if (isSnowing) {
+                isSnowing = false;
+            } else {
+                startSnow();
+            }
+        }
+
+        function animateSnow() {
+            snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+            
+            if (isSnowing) {
+                for (const snowflake of snowflakes) {
+                    snowflake.update();
+                    snowflake.draw();
+                }
+            }
+            
+            requestAnimationFrame(animateSnow);
+        }
+
+        function uploadBackground(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    backgroundImage.src = e.target.result;
+                    backgroundImage.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function playMusic() {
+            if (!musicPlaying) {
+                musicAudio.play().then(() => {
+                    musicPlaying = true;
+                    musicBtn.textContent = '暂停音乐';
+                    musicBtn.classList.add('playing');
+                }).catch(err => {
+                    console.log('音乐播放失败:', err);
+                });
+            }
+        }
+
+        function toggleMusic() {
+            if (musicPlaying) {
+                musicAudio.pause();
+                musicPlaying = false;
+                musicBtn.textContent = '播放音乐';
+                musicBtn.classList.remove('playing');
+            } else {
+                playMusic();
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            particlesCanvas.width = window.innerWidth;
+            particlesCanvas.height = window.innerHeight;
+            snowCanvas.width = window.innerWidth;
+            snowCanvas.height = window.innerHeight;
+        });
+
+        setInterval(updateTime, 1000);
+        updateTime();
+        animateParticles();
+        animateSnow();
+    </script>
+</body>
+</html>
