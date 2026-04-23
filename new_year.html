@@ -241,8 +241,13 @@
             上传背景图片
             <input type="file" class="file-input" id="backgroundInput" accept="image/*" onchange="uploadBackground(event)">
         </label>
+        <label class="file-label">
+            上传音乐
+            <input type="file" class="file-input" id="musicInput" accept="audio/*" onchange="uploadMusic(event)">
+        </label>
         <button class="control-btn" onclick="triggerNewYear()">调试：显示新年快乐</button>
         <button class="control-btn" onclick="toggleSnow()">切换下雪效果</button>
+        <button class="control-btn" onclick="playBuiltInMelody()">播放内置节日旋律</button>
     </div>
 
     <audio id="musicAudio" loop>
@@ -273,6 +278,10 @@
         let isNewYear = false;
         let isSnowing = false;
         let musicPlaying = false;
+        let uploadedMusicUrl = null;
+        let audioContext = null;
+        let builtInMelodyPlaying = false;
+        let melodyInterval = null;
 
         const babyBlue = {
             main: '#89CFF0',
@@ -507,20 +516,166 @@
             }
         }
 
+        function uploadMusic(event) {
+            const file = event.target.files[0];
+            if (file) {
+                if (uploadedMusicUrl) {
+                    URL.revokeObjectURL(uploadedMusicUrl);
+                }
+                uploadedMusicUrl = URL.createObjectURL(file);
+                musicAudio.src = uploadedMusicUrl;
+                alert('音乐上传成功！新年时将自动播放此音乐。');
+            }
+        }
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+
+        function playNote(frequency, duration, startTime) {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, startTime);
+            
+            gainNode.gain.setValueAtTime(0.3, startTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+            
+            oscillator.start(startTime);
+            oscillator.stop(startTime + duration);
+        }
+
+        const noteFrequencies = {
+            'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
+            'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+            'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
+            'G5': 783.99, 'A5': 880.00, 'B5': 987.77,
+            'G3': 196.00, 'A3': 220.00, 'B3': 246.94,
+            'F#4': 369.99, 'F#5': 739.99,
+            'REST': 0
+        };
+
+        const jingleBells = [
+            { note: 'E4', duration: 0.3 }, { note: 'E4', duration: 0.3 }, { note: 'E4', duration: 0.6 },
+            { note: 'E4', duration: 0.3 }, { note: 'E4', duration: 0.3 }, { note: 'E4', duration: 0.6 },
+            { note: 'E4', duration: 0.3 }, { note: 'G4', duration: 0.3 }, 
+            { note: 'C4', duration: 0.25 }, { note: 'D4', duration: 0.15 }, { note: 'E4', duration: 0.8 },
+            { note: 'REST', duration: 0.2 },
+            { note: 'F4', duration: 0.3 }, { note: 'F4', duration: 0.3 }, 
+            { note: 'F4', duration: 0.5 }, { note: 'F4', duration: 0.1 },
+            { note: 'F4', duration: 0.3 }, { note: 'E4', duration: 0.3 }, 
+            { note: 'E4', duration: 0.25 }, { note: 'E4', duration: 0.15 },
+            { note: 'E4', duration: 0.3 }, { note: 'D4', duration: 0.3 }, 
+            { note: 'D4', duration: 0.3 }, { note: 'E4', duration: 0.3 },
+            { note: 'D4', duration: 0.6 }, { note: 'G4', duration: 0.6 }
+        ];
+
+        const weWishYou = [
+            { note: 'G4', duration: 0.4 }, { note: 'G4', duration: 0.4 }, { note: 'A4', duration: 0.8 },
+            { note: 'G4', duration: 0.8 }, { note: 'C5', duration: 0.8 },
+            { note: 'B4', duration: 1.6 },
+            { note: 'G4', duration: 0.4 }, { note: 'G4', duration: 0.4 }, { note: 'A4', duration: 0.8 },
+            { note: 'G4', duration: 0.8 }, { note: 'D5', duration: 0.8 },
+            { note: 'C5', duration: 1.6 },
+            { note: 'G4', duration: 0.4 }, { note: 'G4', duration: 0.4 }, { note: 'G5', duration: 0.8 },
+            { note: 'E5', duration: 0.6 }, { note: 'C5', duration: 0.2 },
+            { note: 'B4', duration: 0.4 }, { note: 'A4', duration: 0.4 },
+            { note: 'F5', duration: 0.8 }, { note: 'E5', duration: 0.4 },
+            { note: 'C5', duration: 0.4 }, { note: 'D5', duration: 0.4 },
+            { note: 'B4', duration: 2.0 }
+        ];
+
+        let currentMelodyIndex = 0;
+        let currentNoteIndex = 0;
+        const melodies = [jingleBells, weWishYou];
+
+        function playBuiltInMelody() {
+            initAudioContext();
+            
+            if (builtInMelodyPlaying) {
+                stopBuiltInMelody();
+                return;
+            }
+            
+            if (musicPlaying) {
+                toggleMusic();
+            }
+            
+            builtInMelodyPlaying = true;
+            musicBtn.textContent = '停止旋律';
+            musicBtn.classList.add('playing');
+            
+            const currentMelody = melodies[currentMelodyIndex];
+            currentNoteIndex = 0;
+            
+            function playNextNote() {
+                if (!builtInMelodyPlaying || currentNoteIndex >= currentMelody.length) {
+                    if (builtInMelodyPlaying) {
+                        currentMelodyIndex = (currentMelodyIndex + 1) % melodies.length;
+                        currentNoteIndex = 0;
+                        setTimeout(playNextNote, 500);
+                    }
+                    return;
+                }
+                
+                const noteData = currentMelody[currentNoteIndex];
+                if (noteData.note !== 'REST' && noteFrequencies[noteData.note]) {
+                    playNote(noteFrequencies[noteData.note], noteData.duration, audioContext.currentTime);
+                }
+                
+                currentNoteIndex++;
+                melodyInterval = setTimeout(playNextNote, noteData.duration * 1000);
+            }
+            
+            playNextNote();
+        }
+
+        function stopBuiltInMelody() {
+            builtInMelodyPlaying = false;
+            if (melodyInterval) {
+                clearTimeout(melodyInterval);
+                melodyInterval = null;
+            }
+            musicBtn.textContent = '播放音乐';
+            musicBtn.classList.remove('playing');
+        }
+
         function playMusic() {
-            if (!musicPlaying) {
+            if (musicPlaying || builtInMelodyPlaying) return;
+            
+            if (isNewYear || uploadedMusicUrl) {
+                if (uploadedMusicUrl) {
+                    musicAudio.src = uploadedMusicUrl;
+                }
+                
                 musicAudio.play().then(() => {
                     musicPlaying = true;
                     musicBtn.textContent = '暂停音乐';
                     musicBtn.classList.add('playing');
                 }).catch(err => {
-                    console.log('音乐播放失败:', err);
+                    console.log('音乐播放失败，尝试播放内置旋律:', err);
+                    playBuiltInMelody();
                 });
+            } else {
+                playBuiltInMelody();
             }
         }
 
         function toggleMusic() {
-            if (musicPlaying) {
+            if (builtInMelodyPlaying) {
+                stopBuiltInMelody();
+            } else if (musicPlaying) {
                 musicAudio.pause();
                 musicPlaying = false;
                 musicBtn.textContent = '播放音乐';
